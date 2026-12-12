@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>HoneyGain.ImageRuntime.ArchitectureTests</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <ExcludeFromCodeCoverage>true</ExcludeFromCodeCoverage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageReference Include="NUnit" Version="5.0.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.3.1" />
+    <PackageReference Include="TngTech.ArchUnitNET.NUnit" Version="0.13.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HoneyGain.ImageRuntime\HoneyGain.ImageRuntime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime\**\*.cs" Exclude="..\HoneyGain.ImageRuntime\bin\**\*;..\HoneyGain.ImageRuntime\obj\**\*">
+      <LogicalName>ProductionSources/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime.UnitTests\**\*.cs" Exclude="..\HoneyGain.ImageRuntime.UnitTests\bin\**\*;..\HoneyGain.ImageRuntime.UnitTests\obj\**\*">
+      <LogicalName>UnitTestSources/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime.IntegrationTests\**\*.cs" Exclude="..\HoneyGain.ImageRuntime.IntegrationTests\bin\**\*;..\HoneyGain.ImageRuntime.IntegrationTests\obj\**\*">
+      <LogicalName>IntegrationTestSources/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime.slnx"><LogicalName>ProjectFiles/HoneyGain.ImageRuntime.slnx</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime\HoneyGain.ImageRuntime.csproj"><LogicalName>ProjectFiles/HoneyGain.ImageRuntime/HoneyGain.ImageRuntime.csproj</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime.UnitTests\HoneyGain.ImageRuntime.UnitTests.csproj"><LogicalName>ProjectFiles/HoneyGain.ImageRuntime.UnitTests/HoneyGain.ImageRuntime.UnitTests.csproj</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime.IntegrationTests\HoneyGain.ImageRuntime.IntegrationTests.csproj"><LogicalName>ProjectFiles/HoneyGain.ImageRuntime.IntegrationTests/HoneyGain.ImageRuntime.IntegrationTests.csproj</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\HoneyGain.ImageRuntime.ArchitectureTests\HoneyGain.ImageRuntime.ArchitectureTests.csproj"><LogicalName>ProjectFiles/HoneyGain.ImageRuntime.ArchitectureTests/HoneyGain.ImageRuntime.ArchitectureTests.csproj</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="..\*.md"><LogicalName>RepositoryFiles/%(Filename)%(Extension)</LogicalName></EmbeddedResource>
+  </ItemGroup>
+
+</Project>
