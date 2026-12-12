@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="HoneyGain.ImageRuntime/HoneyGain.ImageRuntime.csproj" />
+  <Project Path="HoneyGain.ImageRuntime.UnitTests/HoneyGain.ImageRuntime.UnitTests.csproj" />
+  <Project Path="HoneyGain.ImageRuntime.IntegrationTests/HoneyGain.ImageRuntime.IntegrationTests.csproj" />
+  <Project Path="HoneyGain.ImageRuntime.ArchitectureTests/HoneyGain.ImageRuntime.ArchitectureTests.csproj" />
+</Solution>
