@@ -24,7 +24,7 @@ BackgroundImage Runtime -> ImageImage Runtime -> RegistryClient
 
 ## Composition
 
-`AndroidImage RuntimeRuntime` creates the HTTP client, `OrchestratorClient`, `RegistryClient`, `ImageExtractor`, `ProotRuntimeExecutor`, `ImageImage Runtime`, and `BackgroundImage Runtime`. The service owns the runtime until cancellation or an unrecoverable exception, and re-creates it while the owner's gathering intent remains enabled.
+`AndroidImage RuntimeRuntime` creates the HTTP client, `RegistryClient`, `ImageExtractor`, `ProotRuntimeExecutor`, `ImageImage Runtime`, and `BackgroundImage Runtime`. The service owns the runtime until cancellation or an unrecoverable exception, and re-creates it while the owner's gathering intent remains enabled.
 
 ## Ownership
 

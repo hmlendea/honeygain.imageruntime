@@ -97,8 +97,8 @@ graph TB
 ```
 
 The principal architecture boundaries are:
-- **Library:** Holds the image pipeline and depends only on the .NET runtime, `NuciAPI.Client`, and `NuciLog.Core`. It must not reference a host application or a platform API.
-- **Host:** Supplies the process launcher, storage paths, and logging, and depends on the library.
+- **Library:** Holds the image pipeline and depends only on the .NET runtime and `NuciLog.Core`. It must not reference a host application or a platform API.
+- **Host:** Supplies the process launcher, storage paths, logging, and runtime credentials, and depends on the library.
 - **Composition root:** The host wires the concrete port implementations into the library services, so no library type resolves a host dependency.
 
 ## 🔄 Runtime Process
@@ -108,8 +108,7 @@ A host composes the library services and runs them continuously until cancellati
 ```mermaid
 flowchart TD
     Start[Host composition] --> Loop[BackgroundImageRunner.RunContinuouslyAsync]
-    Loop --> Account[Retrieve a fresh account]
-    Account --> Gather[ImageRunner.RunAsync]
+    Loop --> Gather[ImageRunner.RunAsync]
     Gather --> Resolve[Resolve manifest and digest]
     Resolve --> Reuse{Digest already extracted?}
     Reuse -->|yes| Start[Start the image]
@@ -124,15 +123,15 @@ flowchart TD
 
 The principal runtime sequence is:
 1. The host composes settings, an `HttpClient`, a process launcher, an `IImageRuntimeLog`, and an `IImageRuntimePaths`.
-2. `BackgroundImageRunner` retrieves a fresh account and invokes `ImageRunner` for every attempt.
-3. `ImageRunner` resolves the latest digest, extracts layers only when the digest changed, builds a launch plan, and starts an executor, then waits for the image to exit and retries after the configured interval.
+2. `BackgroundImageRunner` invokes `ImageRunner` for every attempt.
+3. `ImageRunner` resolves the latest digest, extracts layers only when the digest changed, builds a launch plan with host-supplied credentials, and starts an executor, then waits for the image to exit and retries after the configured interval.
 
 ## 🧩 Components
 
 | Component | Responsibility | Principal Dependencies | Lifetime or Ownership |
 |-----------|----------------|------------------------|-----------------------|
 | `ImageRunner` | Resolves, extracts, and starts one image, as `IImageRunner` | `IRegistryClient`, `IImageExtractor`, `IRuntimeExecutor`, `IImageRuntimePaths` | Created per run |
-| `BackgroundImageRunner` | Retrieves a fresh account, repeats the run, and applies the retry interval, as `IBackgroundImageRunner` | `IImageRunner`, `IAccountSource`, `IImageRuntimeLog` | Created per host |
+| `BackgroundImageRunner` | Repeats the run and applies the retry interval, as `IBackgroundImageRunner` | `IImageRunner`, `IImageRuntimeLog` | Created per host |
 | `RegistryClient` | Speaks the Docker Registry HTTP API v2, as `IRegistryClient` | `HttpClient` | Created per host |
 | `ImageExtractor` | Unpacks a layer into the runtime root with bounds, as `IImageExtractor` | `System.Formats.Tar` | Created per host |
 | `RuntimePlanBuilder` | Builds the account arguments, the native request, the proot arguments, and the resolver configuration | `ImageRuntimePaths`, `RuntimeLoaderResolver` | Static |
@@ -141,7 +140,6 @@ The principal runtime sequence is:
 | `ImageRuntimeLog` | Records structured lines and publishes progress, as `IImageRuntimeLog` | `ILogger` | Created per host |
 | `LocalImageInventory` | Lists and removes stored image versions, as `ILocalImageInventory` | `IImageRuntimePaths` | Created per run |
 | `JsonSettingsStore` | Persists settings in a JSON file, as `ISettingsStore` | File system | Created per host |
-| `OrchestratorClient` | Retrieves the assigned account, as `IAccountSource` | `HttpClient`, `IImageRuntimeLog` | Created per host |
 
 ## 🗂️ Architectural Areas
 
@@ -204,7 +202,7 @@ Paths:
 
 Responsibilities:
 - Orchestrate one run and the continuous retry.
-- Retrieve the assigned account.
+- Apply host-supplied runtime credentials to the launch plan.
 
 Boundary rules:
 - The area depends on the library ports.
@@ -258,7 +256,6 @@ flowchart LR
 | Activity log | Outbound | Structured records and progress events | `IImageRuntimeLog` | Logging never interrupts a run |
 | Image extraction | Inbound | A layer stream plus its declared size | `IImageExtractor` | A bound violation aborts extraction |
 | Registry access | Outbound | A token, a resolved manifest, and a layer stream | `IRegistryClient` | A non-success status raises an exception |
-| Account retrieval | Outbound | A typed orchestrator request and a typed response | `IAccountSource` | An invalid response raises an exception |
 | Process launch | Inbound | `IProcessLauncher.Start` with a `ProcessLaunchRequest` | `IProcessLauncher` | A launch failure propagates to the caller |
 | Directory layout | Inbound | `IImageRuntimePaths`: image, log, and pointer locations | `IImageRuntimePaths` | A missing directory is created on demand |
 
@@ -317,7 +314,7 @@ The trust boundary runs between the host and the Docker registry, and between th
 
 ### Error Handling
 
-Failures originate in the network, the account retrieval, the archive, the process launch, and the program itself. A network or orchestrator failure raises an exception that the background loop reports and retries after the interval. An archive violation aborts the extraction and leaves the previous image intact. A program that exits during the start-up window is reported with its exit code and retried. A cancellation request ends the loop cleanly.
+Failures originate in the network, the archive, the process launch, and the program itself. A network failure raises an exception that the background loop reports and retries after the interval. An archive violation aborts the extraction and leaves the previous image intact. A program that exits during the start-up window is reported with its exit code and retried. A cancellation request ends the loop cleanly.
 
 ### Observability
 
@@ -327,7 +324,7 @@ The library emits one signal: the activity log, through `IImageRuntimeLog`. It r
 
 | Configuration Area | Source | Responsibility | Supersede or Secret Policy |
 |--------------------|--------|----------------|---------------------------|
-| Account and device | `ImageRuntimeSettings` | The device name and the orchestrator endpoint that yield the account | Supplied by the host; never logged |
+| Runtime credentials and device | `ImageRuntimeSettings` | The device name and the account credentials that the launch plan applies | Supplied by the host; never logged |
 | Registry endpoints | `ImageRuntimeSettings` | The registry host, the authentication host, the service name, the repository, and the tag | Defaults are compiled in |
 | Scheduling | `ImageRuntimeSettings` | The retry interval | Supplied by the host |
 | Extraction bounds | `ImageRuntimeSettings` | The largest extracted size and the largest entry count | Defaults are compiled in |
@@ -357,7 +354,6 @@ The principal dependency rules are:
 
 | Dependency | Responsibility | Integration Boundary | Architectural Consequence |
 |------------|----------------|----------------------|--------------------------|
-| `NuciAPI.Client` | Sends typed orchestrator requests and receives typed responses | `OrchestratorClient` | Keeps API request metadata and bearer authentication consistent |
 | `NuciLog.Core` | Supplies the structured logging primitives | `ImageRuntimeLog`, logging keys and operations | Keeps the log compatible with the HoneyGain logging pipeline |
 | `System.Formats.Tar` | Reads the layer archives | `ImageExtractor` | Avoids a third-party archive dependency |
 | Docker Registry HTTP API v2 | Supplies the manifests and the layers | `RegistryClient` | The protocol is implemented directly because no container runtime is assumed |
@@ -376,7 +372,7 @@ The library ships as a NuGet package that each host references and composes.
 
 | Contract | Owner | Invariant | Verification | Change Policy |
 |----------|-------|-----------|--------------|---------------|
-| Settings shape | `JsonSettingsStore` | camelCase keys, including the device, account, registry, scheduling, and bounds keys | Round-trip and partial-file integration tests | A rename requires a migration, because the persisted file is user data |
+| Settings shape | `JsonSettingsStore` | camelCase keys, including the device, registry, scheduling, and bounds keys | Round-trip and partial-file integration tests | A rename requires a migration, because the persisted file is user data |
 | Container invocation | `RuntimePlanBuilder` | `tou-accept -email <address> -pass <password> -device <name>`, matching the published image | Unit tests that assert the exact argument order | A change follows a change in the published image |
 | Digest directory name | `ImageRuntimePaths` | `linux-<architecture>-<digest>` | Unit tests | A change invalidates the stored images, which are then re-downloaded |
 

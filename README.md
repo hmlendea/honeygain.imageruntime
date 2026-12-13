@@ -192,7 +192,6 @@ dotnet list HoneyGain.ImageRuntime.slnx package --vulnerable --include-transitiv
 
 | Package | Version | Scope | Purpose |
 |---------|---------|-------|---------|
-| `NuciAPI.Client` | 1.2.4 | Runtime | Account-assignment API requests. |
 | `NuciLog.Core` | 3.1.2 | Runtime | Logging abstractions. |
 | `Microsoft.CodeAnalysis.CSharp` | 5.12.0 | Development | Source and semantic convention analysis. |
 | `Moq` | 4.21.0 | Development | Unit-test doubles. |
