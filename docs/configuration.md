@@ -1,6 +1,6 @@
 # Configuration
 
-`JsonSettingsStore` reads `image runtime-settings.json` from the private application files directory. Reads begin with compiled defaults, then merge valid persisted values. Writes use a temporary file followed by replacement.
+`JsonSettingsStore` reads `image-runtime-settings.json` from the host application directory. Reads begin with compiled defaults, then merge valid persisted values. Writes use a temporary file followed by replacement.
 
 ## Persisted settings
 
@@ -11,18 +11,18 @@
 | `registryServiceName` | `registry.docker.io` | Token service query value. |
 | `imageRepository` | `honeygain/honeygain` | Image repository. |
 | `imageTag` | `latest` | Tag resolved on each run. |
-| `deviceName` | empty | Device identity sent to the orchestrator and image. |
-| `orchestratorUrl` | empty | Account-assignment API base URL. |
-| `orchestratorApiKey` | empty | Bearer credential for account assignment. |
+| `deviceName` | empty | Device identity passed to the image. |
+| `emailAddress` | runtime-only | Account e-mail passed to the image. |
+| `password` | runtime-only | Account password passed to the image. |
 | `isAutoStartEnabled` | `false` | Enables boot and update starts. |
-| `isGatheringEnabled` | `false` | Records the owner's gathering intent. Written only by the main-screen toggle and never cleared by the service, so the retry loop continues until the owner turns gathering off. |
+| `isGatheringEnabled` | `false` | Records the owner's gathering intent. |
 | `maximumExtractedBytes` | `4294967296` | Extraction size limit. |
 | `maximumArchiveEntries` | `200000` | Per-layer entry limit. |
 | `maximumLogLines` | `400` | Main-screen log limit. |
 | `retryIntervalMinutes` | `10` | Delay after failure or process exit. |
 
-`emailAddress` and `password` are runtime-only properties. They are populated from the orchestrator response and excluded from JSON serialisation.
+`emailAddress` and `password` are runtime-only properties and are excluded from JSON serialisation.
 
 ## Validation
 
-`Image RuntimeSettings.Validate` requires a device name, orchestrator URL, API key, positive extraction limits, positive log-line and retry values, and valid registry/image values. The foreground service refuses to start when the required persisted credentials are absent.
+`ImageRuntimeSettings.Validate` requires valid registry and image values, positive extraction limits, positive log-line and retry values, and a device name.

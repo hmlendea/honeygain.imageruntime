@@ -13,11 +13,6 @@ namespace HoneyGain.ImageRuntime.Logging
         public static ImageRuntimeOperation ImageRuntime => new(nameof(ImageRuntime));
 
         /// <summary>
-        /// Gets the operation of retrieving the account of the device from the orchestrator.
-        /// </summary>
-        public static ImageRuntimeOperation AccountRetrieval => new(nameof(AccountRetrieval));
-
-        /// <summary>
         /// Gets the operation of resolving the latest image manifest.
         /// </summary>
         public static ImageRuntimeOperation ImageResolution => new(nameof(ImageResolution));

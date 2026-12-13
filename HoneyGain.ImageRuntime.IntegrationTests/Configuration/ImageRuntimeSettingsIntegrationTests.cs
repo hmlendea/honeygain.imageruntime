@@ -56,17 +56,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
 
         [TestCase("")]
         [TestCase("   ")]
-        [TestCase("http://example.com")]
-        public void GivenAnInvalidOrchestratorUrl_WhenValidating_ThenAnArgumentExceptionIsThrown(string orchestratorUrl)
-            => Validate(settings => settings.OrchestratorUrl = orchestratorUrl, nameof(ImageRuntimeSettings.OrchestratorUrl));
-
-        [TestCase("")]
-        [TestCase("   ")]
-        public void GivenABlankOrchestratorApiKey_WhenValidating_ThenAnArgumentExceptionIsThrown(string orchestratorApiKey)
-            => Validate(settings => settings.OrchestratorApiKey = orchestratorApiKey, nameof(ImageRuntimeSettings.OrchestratorApiKey));
-
-        [TestCase("")]
-        [TestCase("   ")]
         public void GivenABlankRegistryHost_WhenValidating_ThenAnArgumentExceptionIsThrown(string registryHost)
             => Validate(settings => settings.RegistryHost = registryHost, nameof(ImageRuntimeSettings.RegistryHost));
 
@@ -95,10 +84,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
         public void GivenARetryIntervalThatIsNotPositive_WhenValidating_ThenAnArgumentOutOfRangeExceptionIsThrown(int retryIntervalMinutes)
             => ValidateOutOfRange(settings => settings.RetryIntervalMinutes = retryIntervalMinutes, nameof(ImageRuntimeSettings.RetryIntervalMinutes));
 
-        [Test]
-        public void GivenCompleteCredentials_WhenCheckingHasCredentials_ThenTrueIsReturned()
-            => Assert.That(ValidSettings.HasCredentials, Is.True);
-
         [TestCase("")]
         [TestCase("   ")]
         public async Task GivenABlankDeviceName_WhenRunning_ThenTheValidationErrorStopsTheRun(string deviceName)
@@ -112,7 +97,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
         }
 
         [Test]
-        public void GivenTheShippedSettings_WhenBoundingTheConfiguration_ThenThePlaceholdersAndDefaultsAreLoaded()
+        public void GivenTheShippedSettings_WhenBoundingTheConfiguration_ThenTheDefaultsAreLoaded()
         {
             ConfigurationBuilder builder = new();
             builder.SetBasePath(TestContext.CurrentContext.TestDirectory);
@@ -125,8 +110,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
             Assert.Multiple(() =>
             {
                 Assert.That(settings.DeviceName, Is.EqualTo("my-linux-host"));
-                Assert.That(settings.OrchestratorUrl, Is.EqualTo("[[HONEYGAIN_GATHERERS_ORCHESTRATOR_BASE_URL]]"));
-                Assert.That(settings.OrchestratorApiKey, Is.EqualTo("[[HONEYGAIN_GATHERERS_ORCHESTRATOR_API_KEY]]"));
                 Assert.That(settings.RetryIntervalMinutes, Is.EqualTo(10));
                 Assert.That(settings.RegistryHost, Is.EqualTo("registry-1.docker.io"));
                 Assert.That(settings.ImageRepository, Is.EqualTo("honeygain/honeygain"));

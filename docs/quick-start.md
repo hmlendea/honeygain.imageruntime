@@ -1,24 +1,21 @@
 # Quick start
 
-## Use the application
+## Use the library
 
-1. Install the APK from a GitHub release.
-2. Open Settings and provide the device name, orchestrator URL, and orchestrator API key.
-3. Enable automatic start if the image runtime should run after boot or application update; this resumes gathering that you keep enabled and never changes the gathering toggle.
-4. Grant notification permission on Android 13 or newer.
-5. Request the battery optimisation exemption.
-6. Enable the gathering toggle on the main screen and leave it enabled; the application retries until gathering resumes, and only you can turn the toggle off.
+1. Install `HoneyGain.ImageRuntime` from NuGet.
+2. Create `ImageRuntimeSettings` with registry, image, retry, extraction, and host-supplied runtime values.
+3. Compose the registry client, extractor, executor, logger, paths, and platform implementation.
+4. Invoke `IImageRunner` or `IBackgroundImageRunner`.
 
-The configured orchestrator supplies the HoneyGain e-mail address and password for each run. These values are not stored in `image runtime-settings.json`.
+The consuming host supplies runtime credentials when the image launch plan is built. These values are not stored in `image-runtime-settings.json`.
 
 ## Build locally
 
-Install the .NET 10 SDK, the Android workload, JDK 17, and Android SDK platform 36. Then run:
+Install the .NET 10 SDK, then run:
 
 ```bash
-dotnet workload install android
 dotnet build HoneyGain.ImageRuntime.slnx
 dotnet test HoneyGain.ImageRuntime.slnx
 ```
 
-See [build and deployment](./build-and-deployment.md) and [testing](./testing.md) for the separate commands and CI behaviour.
+See [build and deployment](./build-and-deployment.md) and [testing](./testing.md) for separate commands and CI behaviour.

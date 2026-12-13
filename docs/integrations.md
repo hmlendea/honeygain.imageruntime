@@ -3,8 +3,7 @@
 | Integration | Direction | Purpose | Required |
 |---|---|---|---|
 | Docker Registry HTTP API v2 | Outbound | Anonymous token, manifest resolution, and layer downloads. | Yes |
-| HoneyGain image runtimes orchestrator | Outbound | Assigns account credentials to the configured device name. | Yes |
-| HoneyGain program in the image | Child process | Runs the gathered account workload. | Yes |
-| Android system services | Local platform | Foreground service, boot/update events, notifications, battery optimisation, and network DNS. | Yes |
+| Extracted program | Child process | Runs the HoneyGain workload with host-supplied runtime values. | Yes |
+| Host platform services | Local platform | Process launching, storage, logging, and host-specific execution. | Yes |
 
-Registry requests use HTTPS and bearer authentication after the anonymous token request. The orchestrator request uses a bearer API key and a client identifier. The application does not implement a public HTTP server or controller API.
+Registry requests use HTTPS and bearer authentication after the anonymous token request. The image runtime does not implement a public HTTP server or controller API. Runtime credentials are supplied by the host or by a separate client package.

@@ -77,8 +77,6 @@ namespace HoneyGain.ImageRuntime.Configuration
                 DeviceName = source.DeviceName,
                 IsAutoStartEnabled = source.IsAutoStartEnabled,
                 IsGatheringEnabled = source.IsGatheringEnabled,
-                OrchestratorApiKey = source.OrchestratorApiKey,
-                OrchestratorUrl = source.OrchestratorUrl,
                 ImageRepository = source.ImageRepository,
                 ImageTag = source.ImageTag,
                 MaximumArchiveEntries = source.MaximumArchiveEntries,
@@ -93,11 +91,13 @@ namespace HoneyGain.ImageRuntime.Configuration
 
         private static void Merge(ImageRuntimeSettings target, ImageRuntimeSettings source)
         {
-            target.DeviceName = source.DeviceName;
+            if (!string.IsNullOrWhiteSpace(source.DeviceName))
+            {
+                target.DeviceName = source.DeviceName;
+            }
+
             target.IsAutoStartEnabled = source.IsAutoStartEnabled;
             target.IsGatheringEnabled = source.IsGatheringEnabled;
-            target.OrchestratorApiKey = source.OrchestratorApiKey;
-            target.OrchestratorUrl = source.OrchestratorUrl;
             target.MaximumArchiveEntries = source.MaximumArchiveEntries;
             target.MaximumExtractedBytes = source.MaximumExtractedBytes;
             target.MaximumLogLines = source.MaximumLogLines;

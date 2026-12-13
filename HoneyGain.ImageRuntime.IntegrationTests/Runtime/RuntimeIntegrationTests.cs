@@ -58,37 +58,12 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
         }
 
         [Test]
-        public void GivenCredentials_WhenApplyingThem_ThenArgumentsAndEnvironmentVariablesAreConsistent()
-        {
-            RuntimeLaunchPlan plan = new();
-
-            RuntimePlanBuilder.ApplyCredentials(plan, ValidSettings);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(plan.Arguments, Is.EqualTo([
-                    "-tou-accept",
-                    "-email",
-                    "test@example.com",
-                    "-pass",
-                    "Parola123!",
-                    "-device",
-                    "honey-gain-box"]));
-                Assert.That(plan.EnvironmentVariables["EMAIL"], Is.EqualTo("test@example.com"));
-                Assert.That(plan.EnvironmentVariables["PASSWORD"], Is.EqualTo("Parola123!"));
-                Assert.That(plan.EnvironmentVariables["DEVICE_NAME"], Is.EqualTo("honey-gain-box"));
-            });
-        }
-
-        [Test]
         public void GivenAPlanWithArguments_WhenBuildingTheProcessRequest_ThenTheEntrypointAndLibraryPathArePresent()
         {
             RuntimeLaunchPlan plan = new()
             {
                 RuntimeRoot = directory.Combine("rootfs")
             };
-            RuntimePlanBuilder.ApplyCredentials(plan, ValidSettings);
-
             ProcessLaunchRequest request = RuntimePlanBuilder.BuildProcessRequest(plan);
 
             Assert.Multiple(() =>
@@ -96,7 +71,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
                 Assert.That(request.ExecutablePath, Does.EndWith(Path.Combine("app", "honeygain")));
                 Assert.That(request.WorkingDirectory, Does.EndWith("app"));
                 Assert.That(request.EnvironmentVariables["LD_LIBRARY_PATH"], Does.EndWith("lib"));
-                Assert.That(request.Arguments[^1], Is.EqualTo("honey-gain-box"));
+                Assert.That(request.Arguments, Is.Empty);
             });
         }
 
@@ -139,8 +114,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
                 RuntimeRoot = directory.Combine("rootfs")
             };
             Directory.CreateDirectory(Path.Combine(plan.RuntimeRoot, "etc"));
-            RuntimePlanBuilder.ApplyCredentials(plan, ValidSettings);
-
             IRuntimeExecution execution = executor.Start(plan);
             ProcessLaunchRequest request = launcher.LastRequest!;
 
@@ -148,7 +121,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
             {
                 Assert.That(request.ExecutablePath, Does.EndWith(Path.Combine("app", "honeygain")));
                 Assert.That(request.EnvironmentVariables["LD_LIBRARY_PATH"], Does.EndWith("lib"));
-                Assert.That(request.Arguments, Does.Contain("-device"));
+                Assert.That(request.Arguments, Is.Empty);
                 Assert.That(execution.IsRunning, Is.True);
             });
 

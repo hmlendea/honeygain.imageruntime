@@ -18,7 +18,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NuciAPI.Client" Version="1.2.4" />
     <PackageReference Include="NuciLog.Core" Version="3.1.2" />
   </ItemGroup>
 

@@ -1,6 +1,6 @@
 # Documentation index
 
-HoneyGain Image Runtime is a .NET for Android application that obtains the configured HoneyGain account, resolves the matching Docker image, extracts it into private storage, and supervises the extracted program through proot.
+HoneyGain Image Runtime is a .NET library that resolves the configured Docker image, extracts it into host-provided storage, and supervises the extracted program through proot.
 
 ## Start here
 

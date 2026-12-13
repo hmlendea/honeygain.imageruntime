@@ -9,7 +9,6 @@ namespace HoneyGain.ImageRuntime.Configuration
     public sealed class ImageRuntimeSettings
     {
         private const string DefaultAuthenticationHost = "auth.docker.io";
-        private const string DefaultOrchestratorUrl = "";
         private const long DefaultMaximumExtractedBytes = 4294967296;
         private const int DefaultMaximumArchiveEntries = 200000;
         private const int DefaultMaximumLogLines = 400;
@@ -55,23 +54,13 @@ namespace HoneyGain.ImageRuntime.Configuration
         public string DeviceName { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the URL of the HoneyGain gatherers orchestrator.
-        /// </summary>
-        public string OrchestratorUrl { get; set; } = DefaultOrchestratorUrl;
-
-        /// <summary>
-        /// Gets or sets the API key used to retrieve the account.
-        /// </summary>
-        public string OrchestratorApiKey { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets the e-mail address returned by the orchestrator for the current run.
+        /// Gets or sets the e-mail address supplied to the image for the current run.
         /// </summary>
         [JsonIgnore]
         public string EmailAddress { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the password returned by the orchestrator for the current run.
+        /// Gets or sets the password supplied to the image for the current run.
         /// </summary>
         [JsonIgnore]
         public string Password { get; set; } = string.Empty;
@@ -113,41 +102,13 @@ namespace HoneyGain.ImageRuntime.Configuration
         public string StorageDirectory { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets a value indicating whether the credentials required for a run are present.
-        /// </summary>
-        public bool HasCredentials
-            => !string.IsNullOrWhiteSpace(DeviceName) &&
-                !string.IsNullOrWhiteSpace(OrchestratorUrl) &&
-                !string.IsNullOrWhiteSpace(OrchestratorApiKey);
-
-        /// <summary>
-        /// Validates the settings
+        /// Validates the settings.
         /// </summary>
         public void Validate()
         {
             if (string.IsNullOrWhiteSpace(DeviceName))
             {
                 throw new ArgumentException("The device name must be provided.", nameof(DeviceName));
-            }
-
-            if (string.IsNullOrWhiteSpace(OrchestratorUrl))
-            {
-                throw new ArgumentException("The orchestrator URL must be provided.", nameof(OrchestratorUrl));
-            }
-
-            if (string.IsNullOrWhiteSpace(OrchestratorApiKey))
-            {
-                throw new ArgumentException("The orchestrator API key must be provided.", nameof(OrchestratorApiKey));
-            }
-
-            if (!Uri.TryCreate(OrchestratorUrl, UriKind.Absolute, out Uri? orchestratorUri))
-            {
-                throw new ArgumentException("The orchestrator URL must be absolute.", nameof(OrchestratorUrl));
-            }
-
-            if (!string.Equals(orchestratorUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new ArgumentException("The orchestrator URL must use HTTPS.", nameof(OrchestratorUrl));
             }
 
             if (string.IsNullOrWhiteSpace(RegistryHost))
