@@ -17,7 +17,6 @@ namespace HoneyGain.ImageRuntime.Service
     public sealed class BackgroundImageRunner : IBackgroundImageRunner
     {
         private readonly IImageRunner runner;
-        private readonly IAccountSource accountSource;
         private readonly IImageRuntimeLog log;
         private readonly TimeSpan retryInterval;
 
@@ -25,22 +24,18 @@ namespace HoneyGain.ImageRuntime.Service
         /// Initialises a new instance of the <see cref="BackgroundImageRunner"/> class.
         /// </summary>
         /// <param name="runner">The runner that starts one image run.</param>
-        /// <param name="accountSource">The source that assigns an account to the device before every run.</param>
         /// <param name="log">The log that receives every step.</param>
         /// <param name="retryInterval">The interval between retries after a failure.</param>
         public BackgroundImageRunner(
             IImageRunner runner,
-            IAccountSource accountSource,
             IImageRuntimeLog log,
             TimeSpan retryInterval)
         {
             ArgumentNullException.ThrowIfNull(runner);
-            ArgumentNullException.ThrowIfNull(accountSource);
             ArgumentNullException.ThrowIfNull(log);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(retryInterval.TotalMinutes);
 
             this.runner = runner;
-            this.accountSource = accountSource;
             this.log = log;
             this.retryInterval = retryInterval;
         }
@@ -62,15 +57,6 @@ namespace HoneyGain.ImageRuntime.Service
 
                 try
                 {
-                    // The account is assigned before every attempt so that a retry always runs with a
-                    // freshly assigned account rather than the values of the first attempt.
-                    AccountCredentials account = await accountSource
-                        .GetAccountAsync(settings, cancellationToken)
-                        .ConfigureAwait(false);
-
-                    settings.EmailAddress = account.EmailAddress;
-                    settings.Password = account.Password;
-
                     report = await runner
                         .RunAsync(settings, cancellationToken)
                         .ConfigureAwait(false);
@@ -88,10 +74,10 @@ namespace HoneyGain.ImageRuntime.Service
 
                     string failure = string.Create(
                         CultureInfo.InvariantCulture,
-                        $"The account could not be retrieved. Retrying in {retryInterval.TotalMinutes} minutes.");
+                        $"The image run failed. Retrying in {retryInterval.TotalMinutes} minutes.");
 
                     log.WriteError(
-                        ImageRuntimeOperation.AccountRetrieval,
+                        ImageRuntimeOperation.ImageRuntime,
                         OperationStatus.Failure,
                         failure,
                         exception);

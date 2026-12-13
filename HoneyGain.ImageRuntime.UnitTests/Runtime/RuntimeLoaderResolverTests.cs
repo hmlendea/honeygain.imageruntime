@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-using HoneyGain.ImageRuntime.Configuration;
 using HoneyGain.ImageRuntime.Processes;
 using HoneyGain.ImageRuntime.Runtime;
 
@@ -127,7 +126,7 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
         }
 
         [Test]
-        public void GivenCredentials_WhenBuildingTheProcessRequest_ThenTheAccountArgumentsFollowTheEntrypoint()
+        public void GivenAnImageWithALoader_WhenBuildingTheProcessRequest_ThenTheEntryPointIsTheOnlyArgument()
         {
             string loaderDirectory = Path.Combine(runtimeRoot, "lib");
             string appDirectory = Path.Combine(runtimeRoot, "app");
@@ -139,21 +138,13 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
             File.WriteAllText(Path.Combine(appDirectory, "honeygain"), "binary");
 
             RuntimeLaunchPlan plan = new() { RuntimeRoot = runtimeRoot };
-            RuntimePlanBuilder.ApplyCredentials(plan, new ImageRuntimeSettings
-            {
-                DeviceName = "honey-gain-box",
-                OrchestratorApiKey = "Test1234!",
-                OrchestratorUrl = "https://test.url.com",
-                EmailAddress = "test@example.com",
-                Password = "Parola123!"
-            });
 
             ProcessLaunchRequest request = RuntimePlanBuilder.BuildProcessRequest(plan);
 
             Assert.Multiple(() =>
             {
-                Assert.That(request.Arguments[1], Is.EqualTo("-tou-accept"));
-                Assert.That(request.Arguments[^1], Is.EqualTo("honey-gain-box"));
+                Assert.That(request.Arguments[0], Is.EqualTo(Path.Combine(runtimeRoot, "app", "honeygain")));
+                Assert.That(request.Arguments, Has.Count.EqualTo(1));
             });
         }
     }

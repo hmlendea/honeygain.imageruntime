@@ -9,5 +9,5 @@ HoneyGain Image Runtime exposes its public API through the `HoneyGain.ImageRunti
 | Processes | `IProcessLauncher`, `ILaunchedProcess`, `ProcessLaunchRequest` |
 | Registry | `IRegistryClient`, `RegistryClient` |
 | Runtime | `IRuntimeExecutor`, `IRuntimeExecution`, `RuntimeLaunchPlan` |
-| Services | `IImageRunner`, `IBackgroundImageRunner`, `IAccountSource` |
+| Services | `IImageRunner`, `IBackgroundImageRunner` |
 | Storage | `IImageExtractor`, `IImageRuntimePaths`, `ILocalImageInventory` |

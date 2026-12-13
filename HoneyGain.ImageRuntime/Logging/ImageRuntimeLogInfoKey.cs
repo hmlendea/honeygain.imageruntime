@@ -8,16 +8,6 @@ namespace HoneyGain.ImageRuntime.Logging
     public sealed class ImageRuntimeLogInfoKey : LogInfoKey
     {
         /// <summary>
-        /// Gets the key of the device name.
-        /// </summary>
-        public static ImageRuntimeLogInfoKey DeviceName => new(nameof(DeviceName));
-
-        /// <summary>
-        /// Gets the key of the e-mail address of the retrieved account.
-        /// </summary>
-        public static ImageRuntimeLogInfoKey EmailAddress => new(nameof(EmailAddress), true);
-
-        /// <summary>
         /// Gets the key of the image repository.
         /// </summary>
         public static ImageRuntimeLogInfoKey Repository => new(nameof(Repository));

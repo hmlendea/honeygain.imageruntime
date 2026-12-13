@@ -108,22 +108,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         }
 
         [Test]
-        public async Task GivenANewImage_WhenRunning_ThenTheCredentialsAreForwardedToTheLaunchPlan()
-        {
-            await runner.RunAsync(ValidSettings, CancellationToken.None);
-
-            RuntimeLaunchPlan plan = executor.LastPlan!;
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(plan.EnvironmentVariables["EMAIL"], Is.EqualTo("test@example.com"));
-                Assert.That(plan.EnvironmentVariables["DEVICE_NAME"], Is.EqualTo("honey-gain-box"));
-                Assert.That(plan.Arguments, Does.Contain("test@example.com"));
-                Assert.That(plan.Arguments, Does.Contain("-tou-accept"));
-            });
-        }
-
-        [Test]
         public async Task GivenANewImage_WhenRunning_ThenTheRepositoryTagAndDigestAreLogged()
         {
             await runner.RunAsync(ValidSettings, CancellationToken.None);
@@ -424,7 +408,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         public void GivenInvalidSettings_WhenRunning_ThenTheValidationErrorPropagates()
         {
             ImageRuntimeSettings invalid = ValidSettings;
-            invalid.DeviceName = string.Empty;
+            invalid.ImageRepository = string.Empty;
 
             Assert.That(
                 async () => await runner.RunAsync(invalid, CancellationToken.None),

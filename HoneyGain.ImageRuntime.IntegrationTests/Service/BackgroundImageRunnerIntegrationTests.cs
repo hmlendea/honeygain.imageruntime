@@ -31,7 +31,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
                 CreateFailedReport(),
                 CreateFailedReport());
             RecordingImageRuntimeLog loopLog = new();
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), loopLog, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, loopLog, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -51,7 +51,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
             SequenceImageRunner runner = new(
                 CreateRunningReport(execution),
                 CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -71,7 +71,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         {
             StubRuntimeExecution execution = new(false, 613);
             SequenceImageRunner runner = new(CreateRunningReport(execution), CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -94,7 +94,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         {
             StubRuntimeExecution execution = new(false, 0);
             SequenceImageRunner runner = new(CreateRunningReport(execution));
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -111,7 +111,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         {
             StubRuntimeExecution execution = new(false, 0);
             SequenceImageRunner runner = new(CreateRunningReport(execution));
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -130,7 +130,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         {
             SequenceImageRunner runner = new(CreateFailedReport(), CreateFailedReport());
             RecordingImageRuntimeLog loopLog = new();
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), loopLog, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, loopLog, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -146,7 +146,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
             log.ProgressChanged += (sender, progress) => progressCount++;
 
             SequenceImageRunner runner = new(CreateFailedReport(), CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -159,7 +159,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         public async Task GivenAnAlreadyCancelledToken_WhenTheLoopStarts_ThenNothingRuns()
         {
             SequenceImageRunner runner = new(CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
             cancellationSource.Cancel();
@@ -172,7 +172,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         [Test]
         public void GivenAbsentSettings_WhenTheLoopStarts_ThenAnArgumentNullExceptionIsThrown()
         {
-            BackgroundImageRunner background = new(new SequenceImageRunner(CreateFailedReport()), new StubAccountSource(), log, TimeSpan.FromMinutes(1));
+            BackgroundImageRunner background = new(new SequenceImageRunner(CreateFailedReport()), log, TimeSpan.FromMinutes(1));
 
             Assert.That(
                 () => background.RunContinuouslyAsync(null!, CancellationToken.None),
@@ -187,60 +187,17 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
             Assert.Multiple(() =>
             {
                 Assert.That(
-                    () => new BackgroundImageRunner(null!, new StubAccountSource(), log, TimeSpan.FromMinutes(1)),
+                    () => new BackgroundImageRunner(null!, log, TimeSpan.FromMinutes(1)),
                     Throws.ArgumentNullException);
                 Assert.That(
-                    () => new BackgroundImageRunner(runner, null!, log, TimeSpan.FromMinutes(1)),
+                    () => new BackgroundImageRunner(runner, null!, TimeSpan.FromMinutes(1)),
                     Throws.ArgumentNullException);
                 Assert.That(
-                    () => new BackgroundImageRunner(runner, new StubAccountSource(), log, TimeSpan.Zero),
+                    () => new BackgroundImageRunner(runner, log, TimeSpan.Zero),
                     Throws.TypeOf<ArgumentOutOfRangeException>());
                 Assert.That(
-                    () => new BackgroundImageRunner(runner, new StubAccountSource(), log, TimeSpan.FromMinutes(-1)),
+                    () => new BackgroundImageRunner(runner, log, TimeSpan.FromMinutes(-1)),
                     Throws.TypeOf<ArgumentOutOfRangeException>());
-            });
-        }
-
-        [Test]
-        public async Task GivenAnAccountSource_WhenTheLoopRuns_ThenTheAssignedCredentialsReachTheImageRuntime()
-        {
-            StubAccountSource accounts = new(new AccountCredentials("test@example.com", "Parola123!"));
-            SequenceImageRunner runner = new(CreateFailedReport(), CreateFailedReport());
-            BackgroundImageRunner background = new(runner, accounts, log, TimeSpan.FromMilliseconds(1));
-
-            using CancellationTokenSource cancellationSource = new();
-
-            await RunUntilCancelledAsync(background, cancellationSource).ConfigureAwait(false);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(accounts.RequestCount, Is.GreaterThanOrEqualTo(1));
-                Assert.That(runner.LastSettings.EmailAddress, Is.EqualTo("test@example.com"));
-                Assert.That(runner.LastSettings.Password, Is.EqualTo("Parola123!"));
-            });
-        }
-
-        [Test]
-        public async Task GivenAFailingAccountSource_WhenTheLoopRuns_ThenTheImageIsNotStarted()
-        {
-            StubAccountSource accounts = new()
-            {
-                Failure = new InvalidOperationException("The orchestrator did not return a valid HoneyGain account.")
-            };
-            SequenceImageRunner runner = new(CreateRunningReport(new StubRuntimeExecution(false, 0)));
-            BackgroundImageRunner background = new(runner, accounts, log, TimeSpan.FromMilliseconds(1));
-
-            using CancellationTokenSource cancellationSource = new();
-
-            await RunUntilCancelledAsync(background, cancellationSource).ConfigureAwait(false);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(accounts.RequestCount, Is.GreaterThanOrEqualTo(1));
-                Assert.That(runner.CallCount, Is.Zero, "The image must not start without an assigned account.");
-                Assert.That(
-                    log.Entries.Any(entry => string.Equals(entry.Operation.Name, "AccountRetrieval", StringComparison.Ordinal)),
-                    Is.True);
             });
         }
 

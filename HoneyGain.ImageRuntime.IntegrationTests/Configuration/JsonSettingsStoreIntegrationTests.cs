@@ -59,8 +59,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
         public void GivenSavedSettings_WhenLoading_ThenEveryPersistedValueIsRestored()
         {
             defaults.DeviceName = "saved-device";
-            defaults.OrchestratorApiKey = "test-api-key";
-            defaults.OrchestratorUrl = "https://example.com";
             defaults.ImageRepository = "owner/image";
             defaults.ImageTag = "stable";
             defaults.MaximumExtractedBytes = 1024;
@@ -77,8 +75,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
             Assert.Multiple(() =>
             {
                 Assert.That(loaded.DeviceName, Is.EqualTo("saved-device"));
-                Assert.That(loaded.OrchestratorApiKey, Is.EqualTo("test-api-key"));
-                Assert.That(loaded.OrchestratorUrl, Is.EqualTo("https://example.com"));
                 Assert.That(loaded.ImageRepository, Is.EqualTo("owner/image"));
                 Assert.That(loaded.ImageTag, Is.EqualTo("stable"));
                 Assert.That(loaded.MaximumExtractedBytes, Is.EqualTo(1024));
@@ -88,23 +84,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
                 Assert.That(loaded.RegistryHost, Is.EqualTo("registry.example.com"));
                 Assert.That(loaded.RegistryAuthenticationHost, Is.EqualTo("auth.example.com"));
                 Assert.That(loaded.RegistryServiceName, Is.EqualTo("registry.example.com"));
-            });
-        }
-
-        [Test]
-        public void GivenRuntimeCredentials_WhenSavingAndLoading_ThenTheyAreNotPersisted()
-        {
-            defaults.EmailAddress = "test@example.com";
-            defaults.Password = "Parola123!";
-
-            store.Save(defaults);
-            ImageRuntimeSettings loaded = store.Load();
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(loaded.EmailAddress, Is.Empty);
-                Assert.That(loaded.Password, Is.Empty);
-                Assert.That(File.ReadAllText(store.FilePath), Does.Not.Contain("Parola123!"));
             });
         }
 
@@ -176,9 +155,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Configuration
         private static ImageRuntimeSettings CreateDefaults()
             => new()
             {
-                DeviceName = "honey-gain-box",
-                OrchestratorApiKey = "Test1234!",
-                OrchestratorUrl = "https://example.com"
+                DeviceName = "honey-gain-box"
             };
     }
 }

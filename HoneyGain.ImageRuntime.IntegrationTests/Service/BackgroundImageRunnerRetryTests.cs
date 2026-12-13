@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -10,14 +9,12 @@ using HoneyGain.ImageRuntime.IntegrationTests.TestUtilities;
 using HoneyGain.ImageRuntime.Runtime;
 using HoneyGain.ImageRuntime.Service;
 
-using NuciLog.Core;
-
 using NUnit.Framework;
 
 namespace HoneyGain.ImageRuntime.IntegrationTests.Service
 {
     /// <summary>
-    /// Exercises the continuous loop, the account assignment, and the retry policy against scripted collaborators.
+    /// Exercises the continuous loop and the retry policy against scripted collaborators.
     /// </summary>
     [TestFixture]
     public sealed class BackgroundImageRunnerRetryTests : IntegrationTestFixture
@@ -28,14 +25,13 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         public void SetUp() => log = new RecordingImageRuntimeLog();
 
         [Test]
-        public async Task GivenAnAccountSource_WhenTheLoopRuns_ThenAnAccountIsRequestedBeforeEveryRun()
+        public async Task GivenAFailedRun_WhenTheLoopRuns_ThenTheRetryIsScheduledAndTheLoopRepeats()
         {
-            StubAccountSource accounts = new();
             SequenceImageRunner runner = new(
                 CreateFailedReport(),
                 CreateFailedReport(),
                 CreateFailedReport());
-            BackgroundImageRunner background = new(runner, accounts, log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -44,53 +40,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
             Assert.Multiple(() =>
             {
                 Assert.That(runner.CallCount, Is.GreaterThanOrEqualTo(2));
-                Assert.That(accounts.RequestCount, Is.EqualTo(runner.CallCount));
-            });
-        }
-
-        [Test]
-        public async Task GivenAFailingAccountSource_WhenTheLoopRetries_ThenTheFailureIsReportedWithTheException()
-        {
-            StubAccountSource accounts = new()
-            {
-                Failure = new InvalidOperationException("The orchestrator did not return a valid HoneyGain account.")
-            };
-            SequenceImageRunner runner = new(CreateRunningReport(new StubRuntimeExecution(false, 0)));
-            BackgroundImageRunner background = new(runner, accounts, log, TimeSpan.FromMilliseconds(1));
-
-            using CancellationTokenSource cancellationSource = new();
-
-            await RunUntilCancelledAsync(background, cancellationSource).ConfigureAwait(false);
-
-            RecordedLogEntry entry = log.Entries
-                .First(logEntry => logEntry.Operation.Name == "AccountRetrieval");
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(entry.Exception, Is.TypeOf<InvalidOperationException>());
-                Assert.That(entry.Status.Name, Is.EqualTo(OperationStatus.Failure.Name));
-                Assert.That(entry.Message, Does.Contain("could not be retrieved"));
-                Assert.That(
-                    log.Entries.Any(logEntry => GetDetailValue(logEntry, "RetryMinutes") is not null),
-                    Is.True);
-            });
-        }
-
-        [Test]
-        public async Task GivenAFailingAccountSource_WhenTheLoopRuns_ThenTheImageIsNeverStartedAndTheLoopKeepsRetrying()
-        {
-            StubAccountSource accounts = new() { Failure = new InvalidOperationException("no account") };
-            SequenceImageRunner runner = new(CreateRunningReport(new StubRuntimeExecution(false, 0)));
-            BackgroundImageRunner background = new(runner, accounts, log, TimeSpan.FromMilliseconds(1));
-
-            using CancellationTokenSource cancellationSource = new();
-
-            await RunUntilCancelledAsync(background, cancellationSource).ConfigureAwait(false);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(runner.CallCount, Is.Zero);
-                Assert.That(accounts.RequestCount, Is.GreaterThanOrEqualTo(1));
+                Assert.That(log.Entries.Any(entry => GetDetailValue(entry, "RetryMinutes") is not null), Is.True);
             });
         }
 
@@ -99,7 +49,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         {
             SequenceImageRunner runner = new(
                 new ImageRunReport("sha256:abc", false, 0, "The image failed", null));
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -115,7 +65,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         public async Task GivenAFailedRun_WhenTheLoopRetries_ThenTheDigestIsRecorded()
         {
             SequenceImageRunner runner = new(CreateFailedReport(), CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -131,7 +81,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         {
             StubRuntimeExecution execution = new(false, 0);
             SequenceImageRunner runner = new(CreateRunningReport(execution), CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMilliseconds(1));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMilliseconds(1));
 
             using CancellationTokenSource cancellationSource = new();
 
@@ -147,7 +97,7 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Service
         public async Task GivenACancelToken_WhenDelayIsCancelled_ThenTheLoopEndsCleanly()
         {
             SequenceImageRunner runner = new(CreateFailedReport());
-            BackgroundImageRunner background = new(runner, new StubAccountSource(), log, TimeSpan.FromMinutes(10));
+            BackgroundImageRunner background = new(runner, log, TimeSpan.FromMinutes(10));
 
             using CancellationTokenSource cancellationSource = new();
 

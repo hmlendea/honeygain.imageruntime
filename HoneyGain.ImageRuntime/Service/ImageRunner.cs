@@ -241,7 +241,11 @@ namespace HoneyGain.ImageRuntime.Service
         {
             RuntimeLaunchPlan plan = RuntimePlanBuilder.Build(imageDirectory);
 
-            RuntimePlanBuilder.ApplyCredentials(plan, settings);
+            RuntimePlanBuilder.ApplyCredentials(
+                plan,
+                settings.EmailAddress,
+                settings.Password,
+                settings.DeviceName);
 
             log.ReportProgress(
                 ImageRuntimeOperation.ImageExecution,

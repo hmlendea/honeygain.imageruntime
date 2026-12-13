@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-using HoneyGain.ImageRuntime.Configuration;
 using HoneyGain.ImageRuntime.Processes;
 using HoneyGain.ImageRuntime.Runtime;
 
@@ -16,19 +15,6 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
     [TestFixture]
     public sealed class RuntimePlanBuilderTests
     {
-        private static string CreateImageDirectory()
-        {
-            string imageDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-            string appDirectory = Path.Combine(imageDirectory, "rootfs", "app");
-            string libraryDirectory = Path.Combine(imageDirectory, "rootfs", "lib");
-
-            Directory.CreateDirectory(appDirectory);
-            Directory.CreateDirectory(libraryDirectory);
-            File.WriteAllText(Path.Combine(appDirectory, "honeygain"), "binary");
-
-            return imageDirectory;
-        }
-
         [Test]
         public void GivenAnExtractedImage_WhenBuildingThePlan_ThenThePlanPointsAtTheRuntimeRoot()
         {
@@ -62,58 +48,12 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
         }
 
         [Test]
-        public void GivenSettings_WhenApplyingTheCredentials_ThenTheContainerArgumentsAndEnvironmentAreAdded()
-        {
-            RuntimeLaunchPlan plan = new();
-
-            RuntimePlanBuilder.ApplyCredentials(
-                plan,
-                new ImageRuntimeSettings
-                {
-                    DeviceName = "honey-gain-box",
-                    OrchestratorApiKey = "Test1234!",
-                    OrchestratorUrl = "https://test.url.com",
-                    EmailAddress = "test@example.com",
-                    Password = "Parola123!"
-                });
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(plan.EnvironmentVariables["DEVICE_NAME"], Is.EqualTo("honey-gain-box"));
-                Assert.That(plan.EnvironmentVariables["EMAIL"], Is.EqualTo("test@example.com"));
-                Assert.That(plan.EnvironmentVariables["PASSWORD"], Is.EqualTo("Parola123!"));
-
-                Assert.That(plan.Arguments, Is.EqualTo(new[]
-                {
-                    "-tou-accept",
-                    "-email",
-                    "test@example.com",
-                    "-pass",
-                    "Parola123!",
-                    "-device",
-                    "honey-gain-box"
-                }));
-            });
-        }
-
-        [Test]
         public void GivenAPlan_WhenBuildingTheProcessRequest_ThenTheEntrypointAndLibraryPathAreSet()
         {
             RuntimeLaunchPlan plan = new()
             {
                 RuntimeRoot = Path.Combine(Path.GetTempPath(), "rootfs")
             };
-
-            RuntimePlanBuilder.ApplyCredentials(
-                plan,
-                new ImageRuntimeSettings
-                {
-                    DeviceName = "honey-gain-box",
-                    OrchestratorApiKey = "Test1234!",
-                    OrchestratorUrl = "https://test.url.com",
-                    EmailAddress = "test@example.com",
-                    Password = "Parola123!"
-                });
 
             ProcessLaunchRequest request = RuntimePlanBuilder.BuildProcessRequest(plan);
             List<string> arguments = new(request.Arguments);
@@ -122,10 +62,53 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
             {
                 Assert.That(request.ExecutablePath, Does.EndWith(Path.Combine("app", "honeygain")));
                 Assert.That(request.WorkingDirectory, Does.EndWith("app"));
-                Assert.That(arguments, Does.Contain("-device"));
-                Assert.That(arguments[^1], Is.EqualTo("honey-gain-box"));
+                Assert.That(arguments, Is.Empty);
                 Assert.That(request.EnvironmentVariables["LD_LIBRARY_PATH"], Does.EndWith("lib"));
-                Assert.That(request.EnvironmentVariables["DEVICE_NAME"], Is.EqualTo("honey-gain-box"));
+            });
+        }
+
+        [Test]
+        public void GivenCredentials_WhenApplyingThem_ThenOnlyTheDocumentedArgumentsAndEnvironmentAreAdded()
+        {
+            RuntimeLaunchPlan plan = new();
+
+            RuntimePlanBuilder.ApplyCredentials(plan, "test@example.com", "dummy-password", "honey-gain-box");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(plan.EnvironmentVariables["EMAIL"], Is.EqualTo("test@example.com"));
+                Assert.That(plan.EnvironmentVariables["PASSWORD"], Is.EqualTo("dummy-password"));
+                Assert.That(plan.EnvironmentVariables["DEVICE_NAME"], Is.EqualTo("honey-gain-box"));
+                Assert.That(plan.Arguments, Is.EqualTo(new[]
+                {
+                    "-tou-accept",
+                    "-email",
+                    "test@example.com",
+                    "-pass",
+                    "dummy-password",
+                    "-device",
+                    "honey-gain-box"
+                }));
+            });
+        }
+
+        [Test]
+        public void GivenAbsentArguments_WhenApplyingTheCredentials_ThenEachArgumentIsValidated()
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    () => RuntimePlanBuilder.ApplyCredentials(null!, "test@example.com", "dummy-password", "honey-gain-box"),
+                    Throws.ArgumentNullException);
+                Assert.That(
+                    () => RuntimePlanBuilder.ApplyCredentials(new RuntimeLaunchPlan(), null!, "dummy-password", "honey-gain-box"),
+                    Throws.ArgumentNullException);
+                Assert.That(
+                    () => RuntimePlanBuilder.ApplyCredentials(new RuntimeLaunchPlan(), "test@example.com", null!, "honey-gain-box"),
+                    Throws.ArgumentNullException);
+                Assert.That(
+                    () => RuntimePlanBuilder.ApplyCredentials(new RuntimeLaunchPlan(), "test@example.com", "dummy-password", null!),
+                    Throws.ArgumentNullException);
             });
         }
 
@@ -161,7 +144,7 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
 
             try
             {
-                RuntimePlanBuilder.WriteResolverConfig(runtimeRoot, ["1.1.1.1"]);
+                RuntimePlanBuilder.WriteResolverConfig(runtimeRoot, ["198.51.100.1"]);
 
                 Assert.That(File.Exists(Path.Combine(runtimeRoot, "etc", "resolv.conf")), Is.False);
             }
@@ -169,6 +152,19 @@ namespace HoneyGain.ImageRuntime.UnitTests.Runtime
             {
                 Directory.Delete(runtimeRoot, true);
             }
+        }
+
+        private static string CreateImageDirectory()
+        {
+            string imageDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            string appDirectory = Path.Combine(imageDirectory, "rootfs", "app");
+            string libraryDirectory = Path.Combine(imageDirectory, "rootfs", "lib");
+
+            Directory.CreateDirectory(appDirectory);
+            Directory.CreateDirectory(libraryDirectory);
+            File.WriteAllText(Path.Combine(appDirectory, "honeygain"), "binary");
+
+            return imageDirectory;
         }
     }
 }

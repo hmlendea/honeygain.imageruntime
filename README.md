@@ -60,7 +60,7 @@ HoneyGain Image Runtime is a .NET library that resolves, extracts, stores, and e
 
 - **Client integration:** Embed the library in a HoneyGain client and supply platform-specific process, storage, and logging adapters.
 - **Image lifecycle:** Resolve, extract, cache, and execute the configured HoneyGain image.
-- **Runtime supervision:** Run the image continuously with account retrieval and retry handling.
+- **Runtime supervision:** Run the image continuously with host-supplied credentials and retry handling.
 
 ## 🚀 Usage
 
@@ -70,11 +70,11 @@ Install the package and compose the library ports in the consuming host. A minim
 <PackageReference Include="HoneyGain.ImageRuntime" Version="1.0.0" />
 ```
 
-The host supplies an `HttpClient`, `IProcessLauncher`, `IImageRuntimePaths`, logging, account credentials, and runtime settings, then invokes `IImageRunner` or `IBackgroundImageRunner`. See [Quick start](docs/quick-start.md), [Architecture Documentation](ARCHITECTURE.md), and the [API reference](docs/api-reference/INDEX.md) for the composition contracts.
+The host supplies an `HttpClient`, `IProcessLauncher`, `IImageRuntimePaths`, logging, runtime credentials, and runtime settings, then invokes `IImageRunner` or `IBackgroundImageRunner`. The account-assignment client lives in the separate `HoneyGain.Orchestrator.Client` package. See [Quick start](docs/quick-start.md), [Architecture Documentation](ARCHITECTURE.md), and the [API reference](docs/api-reference/INDEX.md) for the composition contracts.
 
 ## ⚠️ Known Limitations
 
-- The library requires a consuming host to provide platform-specific process launching, storage paths, logging, and account retrieval.
+- The library requires a consuming host to provide platform-specific process launching, storage paths, and logging.
 - The extracted image and its program remain untrusted input; archive bounds and path checks must not be disabled.
 - Native execution depends on the Linux process environment supplied by the consuming host.
 
@@ -96,7 +96,7 @@ Install-Package HoneyGain.ImageRuntime
 
 ## ⚙️ Configuration
 
-The host configures the registry, image, orchestrator, retry, extraction, logging, and execution settings through `ImageRuntimeSettings`. Account e-mail and password values are runtime-only and are excluded from JSON serialisation.
+The host configures the registry, image, retry, extraction, logging, and execution settings through `ImageRuntimeSettings`. Account e-mail and password values are runtime-only and are excluded from JSON serialisation.
 
 ### Configuration Files
 
@@ -112,18 +112,16 @@ The subsequent settings are recognised:
 | Registry | `registryHost` | string | `registry-1.docker.io` | No | Registry manifest and blob host. |
 | Registry | `imageRepository` | string | `honeygain/honeygain` | No | Image repository. |
 | Registry | `imageTag` | string | `latest` | No | Tag resolved on each run. |
-| Orchestrator | `orchestratorUrl` | string | empty | Yes | Account-assignment API base URL. |
-| Orchestrator | `orchestratorApiKey` | string | empty | Yes | Bearer credential for account assignment. |
-| Runtime | `deviceName` | string | empty | Yes | Device identity sent to the orchestrator and image. |
+| Runtime | `deviceName` | string | empty | Yes | Device identity sent to the image. |
 | Runtime | `isAutoStartEnabled` | boolean | `false` | No | Enables automatic starts. |
 | Runtime | `isGatheringEnabled` | boolean | `false` | No | Records the owner's gathering intent. |
 | Runtime | `maximumExtractedBytes` | integer | `4294967296` | No | Maximum extracted layer size. |
 | Runtime | `maximumArchiveEntries` | integer | `200000` | No | Maximum entries per layer. |
 | Runtime | `retryIntervalMinutes` | integer | `10` | No | Delay after failure or process exit. |
 
-### Secret Management
+### Credentials
 
-Store the orchestrator API key in the consuming host's protected configuration. Account e-mail and password are returned for a run and must not be written to logs or persisted settings.
+The host supplies the account e-mail address, password, and device name at runtime. E-mail address and password are excluded from JSON serialisation and must not be written to logs.
 
 ## 🧩 Compatibility
 
@@ -137,8 +135,7 @@ Store the orchestrator API key in the consuming host's protected configuration. 
 | Integration | Compatibility | Purpose | Required |
 |-------------|---------------|---------|----------|
 | Docker Registry HTTP API v2 | HTTPS registry endpoints | Resolves manifests and downloads image layers. | Yes |
-| HoneyGain image runtimes orchestrator | Configured host endpoint | Assigns account credentials to the configured device. | Yes |
-| HoneyGain program in the image | Extracted image runtime | Runs the gathered account workload. | Yes |
+| HoneyGain program in the image | Extracted image runtime | Runs the gathered account workload with host-supplied credentials. | Yes |
 | Consuming host | `IProcessLauncher`, `IImageRuntimePaths`, and logging ports | Supplies platform-specific execution and storage. | Yes |
 
 ## 🛡️ Privacy and Data
@@ -149,7 +146,7 @@ For the detailed description of how the application handles privacy and personal
 
 | Data | Purpose | Storage | Retention | Optional |
 |------|---------|---------|-----------|----------|
-| Account credentials | Run the extracted HoneyGain program | Host-controlled runtime process and configuration | Until the host removes them or the run ends | No |
+| Runtime credentials | Run the extracted HoneyGain program | Host-controlled runtime process and configuration | Until the host removes them or the run ends | No |
 | Image and digest | Resolve, cache, and execute the selected image | Host-provided image storage | Until the host removes them | No |
 | Activity log | Diagnose image download and execution | Host-provided logging destination | Host-controlled | No |
 
@@ -231,7 +228,7 @@ The solution contains the library and separate unit, integration, and architectu
 | `HoneyGain.ImageRuntime/Configuration` | Settings models and persistence. |
 | `HoneyGain.ImageRuntime/Registry` | Registry addresses, manifests, authentication, and layer access. |
 | `HoneyGain.ImageRuntime/Runtime` | Runtime plans, environment variables, and executors. |
-| `HoneyGain.ImageRuntime/Service` | Image orchestration, account retrieval, and retry handling. |
+| `HoneyGain.ImageRuntime/Service` | Image execution and retry handling. |
 | `HoneyGain.ImageRuntime/Storage` | Layer extraction and local image inventory. |
 | `docs/` | Architecture, behaviour, flow, configuration, and maintenance documentation. |
 

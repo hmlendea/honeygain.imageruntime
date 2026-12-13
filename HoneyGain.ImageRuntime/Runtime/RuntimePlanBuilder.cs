@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-using HoneyGain.ImageRuntime.Configuration;
 using HoneyGain.ImageRuntime.Processes;
 using HoneyGain.ImageRuntime.Storage;
 
@@ -47,26 +46,34 @@ namespace HoneyGain.ImageRuntime.Runtime
         }
 
         /// <summary>
-        /// Adds the command-line arguments and the environment that the image reads.
+        /// Adds the command-line arguments and environment that the image reads.
         /// </summary>
         /// <param name="plan">The plan to extend.</param>
-        /// <param name="settings">The settings that hold the credentials.</param>
-        public static void ApplyCredentials(RuntimeLaunchPlan plan, ImageRuntimeSettings settings)
+        /// <param name="emailAddress">The account e-mail address.</param>
+        /// <param name="password">The account password.</param>
+        /// <param name="deviceName">The device name.</param>
+        public static void ApplyCredentials(
+            RuntimeLaunchPlan plan,
+            string emailAddress,
+            string password,
+            string deviceName)
         {
             ArgumentNullException.ThrowIfNull(plan);
-            ArgumentNullException.ThrowIfNull(settings);
+            ArgumentNullException.ThrowIfNull(emailAddress);
+            ArgumentNullException.ThrowIfNull(password);
+            ArgumentNullException.ThrowIfNull(deviceName);
 
             plan.Arguments.Add("-tou-accept");
             plan.Arguments.Add("-email");
-            plan.Arguments.Add(settings.EmailAddress);
+            plan.Arguments.Add(emailAddress);
             plan.Arguments.Add("-pass");
-            plan.Arguments.Add(settings.Password);
+            plan.Arguments.Add(password);
             plan.Arguments.Add("-device");
-            plan.Arguments.Add(settings.DeviceName);
+            plan.Arguments.Add(deviceName);
 
-            plan.EnvironmentVariables[ImageRuntimeEnvironmentVariables.Email] = settings.EmailAddress;
-            plan.EnvironmentVariables[ImageRuntimeEnvironmentVariables.Password] = settings.Password;
-            plan.EnvironmentVariables[ImageRuntimeEnvironmentVariables.DeviceName] = settings.DeviceName;
+            plan.EnvironmentVariables["EMAIL"] = emailAddress;
+            plan.EnvironmentVariables["PASSWORD"] = password;
+            plan.EnvironmentVariables["DEVICE_NAME"] = deviceName;
         }
 
         /// <summary>

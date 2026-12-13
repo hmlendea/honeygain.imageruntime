@@ -19,7 +19,13 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Logging
     public sealed class ImageRuntimeLogMaskingIntegrationTests
     {
         private const string EmailAddress = "test@example.com";
-        private const string Password = "Parola123!";
+        private const string Password = "dummy-password";
+
+        private static readonly LogInfoKey MaskedKey = new MaskedLogInfoKey(nameof(MaskedKey));
+        private static readonly LogInfoKey UnmaskedKey = new MaskedLogInfoKey(nameof(UnmaskedKey), false);
+
+        private sealed class MaskedLogInfoKey(string name, bool isSensitive = true)
+            : LogInfoKey(name, isSensitive) { }
 
         private TemporaryDirectory directory = null!;
         private string logPath = null!;
@@ -46,13 +52,13 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Logging
         public void TearDown() => directory.Dispose();
 
         [Test]
-        public void GivenAMaskedEmailAddress_WhenWritten_ThenThePlainValueIsNotRecorded()
+        public void GivenAMaskedValue_WhenWritten_ThenThePlainValueIsNotRecorded()
         {
             log.WriteInfo(
-                ImageRuntimeOperation.AccountRetrieval,
+                ImageRuntimeOperation.ImageDownload,
                 OperationStatus.Success,
-                "Retrieved a HoneyGain account from the orchestrator.",
-                new LogInfo(ImageRuntimeLogInfoKey.EmailAddress, EmailAddress));
+                "The image extracted.",
+                new LogInfo(MaskedKey, EmailAddress));
 
             Assert.That(File.ReadAllText(logPath), Does.Not.Contain(EmailAddress));
         }
@@ -61,28 +67,28 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Logging
         public void GivenAMaskedKey_WhenWritten_ThenTheMessageIsStillRecorded()
         {
             log.WriteInfo(
-                ImageRuntimeOperation.AccountRetrieval,
+                ImageRuntimeOperation.ImageDownload,
                 OperationStatus.Success,
-                "Retrieved a HoneyGain account from the orchestrator.",
-                new LogInfo(ImageRuntimeLogInfoKey.EmailAddress, EmailAddress));
+                "The image extracted.",
+                new LogInfo(MaskedKey, EmailAddress));
 
             string content = File.ReadAllText(logPath);
 
             Assert.Multiple(() =>
             {
-                Assert.That(content, Does.Contain("Retrieved a HoneyGain account"));
-                Assert.That(content, Does.Contain("EmailAddress"));
+                Assert.That(content, Does.Contain("The image extracted"));
+                Assert.That(content, Does.Contain("Masked"));
             });
         }
 
         [Test]
-        public void GivenAnUnmaskedDeviceName_WhenWritten_ThenThePlainValueIsRecorded()
+        public void GivenAnUnmaskedKey_WhenWritten_ThenThePlainValueIsRecorded()
         {
             log.WriteInfo(
-                ImageRuntimeOperation.AccountRetrieval,
-                OperationStatus.Started,
-                "Requesting a HoneyGain account from the orchestrator.",
-                new LogInfo(ImageRuntimeLogInfoKey.DeviceName, "honey-gain-box"));
+                ImageRuntimeOperation.ImageDownload,
+                OperationStatus.InProgress,
+                "Downloading a layer.",
+                new LogInfo(UnmaskedKey, "honey-gain-box"));
 
             Assert.That(File.ReadAllText(logPath), Does.Contain("honey-gain-box"));
         }

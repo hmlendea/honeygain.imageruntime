@@ -12,19 +12,6 @@ namespace HoneyGain.ImageRuntime.ArchitectureTests
     public sealed class NuGetUsageConventionTests
     {
         [Test]
-        public void GivenProductionProject_WhenCheckingNetworking_ThenTheNuciApiClientIsReferenced()
-        {
-            string project = ArchitectureResources.Read(
-                ArchitectureResources.ProjectFilePrefix,
-                "HoneyGain.ImageRuntime/HoneyGain.ImageRuntime.csproj");
-
-            Assert.That(
-                project.Contains("NuciAPI.Client", StringComparison.Ordinal),
-                Is.True,
-                "The library must depend on NuciAPI.Client for orchestrator requests.");
-        }
-
-        [Test]
         public void GivenProductionSources_WhenCheckingHttpClients_ThenTheyAreInjected()
         {
             string[] createdClients = ArchitectureResources.GetPaths(ArchitectureResources.ProductionSourcePrefix)

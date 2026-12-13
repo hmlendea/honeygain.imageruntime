@@ -34,7 +34,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
             Directory.CreateDirectory(Path.GetDirectoryName(loaderPath)!);
             File.WriteAllText(loaderPath, "loader");
             RuntimeLaunchPlan plan = new() { RuntimeRoot = runtimeRoot };
-            RuntimePlanBuilder.ApplyCredentials(plan, ValidSettings);
 
             ProcessLaunchRequest request = RuntimePlanBuilder.BuildProcessRequest(plan);
 
@@ -42,7 +41,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
             {
                 Assert.That(request.ExecutablePath, Is.EqualTo(loaderPath));
                 Assert.That(request.Arguments[0], Is.EqualTo(Path.Combine(runtimeRoot, "app", "honeygain")));
-                Assert.That(request.Arguments, Does.Contain("-tou-accept"));
             });
         }
 
@@ -138,16 +136,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests.Runtime
         [Test]
         public void GivenAnEmptyRuntimeRoot_WhenWritingResolverConfig_ThenAnArgumentExceptionIsThrown()
             => Assert.That(() => RuntimePlanBuilder.WriteResolverConfig("  ", []), Throws.ArgumentException);
-
-        [Test]
-        public void GivenAbsentDependencies_WhenApplyingCredentials_ThenEachArgumentIsValidated()
-        {
-            Assert.Multiple(() =>
-            {
-                Assert.That(() => RuntimePlanBuilder.ApplyCredentials(null!, ValidSettings), Throws.ArgumentNullException);
-                Assert.That(() => RuntimePlanBuilder.ApplyCredentials(new RuntimeLaunchPlan(), null!), Throws.ArgumentNullException);
-            });
-        }
 
         private string CreateImageDirectory()
         {

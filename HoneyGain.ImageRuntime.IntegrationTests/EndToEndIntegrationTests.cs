@@ -242,45 +242,6 @@ namespace HoneyGain.ImageRuntime.IntegrationTests
         }
 
         [Test]
-        public async Task GivenAnOrchestratorAccount_WhenTheWholeLoopRuns_ThenTheAssignedCredentialsReachTheImage()
-        {
-            byte[] layer = CreateGzipLayer(("app/honeygain", "binary"));
-            ArrangeRegistry(layer);
-
-            ImageRuntimePaths paths = new(directory.Path);
-            RecordingImageRuntimeLog log = new();
-            StubAccountSource accounts = new(new AccountCredentials("test@example.com", "Parola123!"));
-            StubRuntimeExecutor executor = new(false, 0, null);
-
-            ImageRunner runner = new(
-                new RegistryClient(httpClient),
-                new ImageExtractor(10485760, 1000),
-                executor,
-                log,
-                paths,
-                ArmPlatform,
-                TimeSpan.FromMilliseconds(1));
-
-            BackgroundImageRunner background = new(runner, accounts, log, TimeSpan.FromMilliseconds(1));
-
-            using CancellationTokenSource cancellationSource = new();
-
-            Task loop = background.RunContinuouslyAsync(ValidSettings, cancellationSource.Token);
-            await Task.Delay(40);
-            cancellationSource.Cancel();
-            await loop;
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(accounts.RequestCount, Is.GreaterThanOrEqualTo(1));
-                Assert.That(executor.StartCount, Is.GreaterThanOrEqualTo(1));
-                Assert.That(
-                    executor.LastPlan!.Arguments,
-                    Does.Contain("test@example.com"));
-            });
-        }
-
-        [Test]
         public async Task GivenAWholePipeline_WhenTheImageRuns_ThenThePointerRecordsTheImageDirectory()
         {
             ArrangeRegistry(CreateGzipLayer(("app/honeygain", "binary")));
